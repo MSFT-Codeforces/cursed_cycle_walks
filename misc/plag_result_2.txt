@@ -1,0 +1,29 @@
+- Codeforces 702E — **Analysis of Pathes in Functional Graph** ([codeforces.com](https://codeforces.com/problemset/problem/702/E?utm_source=openai))
+```text
+https://codeforces.com/problemset/problem/702/E
+```
+
+- CSES 1750 — **Planets Queries I** ([cses.fi](https://cses.fi/problemset/task/1750?utm_source=openai))
+```text
+https://cses.fi/problemset/task/1750
+```
+
+- CSES 1160 — **Planets Queries II** ([cses.fi](https://cses.fi/problemset/task/1160?utm_source=openai))
+```text
+https://cses.fi/problemset/task/1160
+```
+
+- AtCoder ABC167 D — **Teleporter** ([atcoder.jp](https://atcoder.jp/contests/abc167/tasks/abc167_d?utm_source=openai))
+```text
+https://atcoder.jp/contests/abc167/tasks/abc167_d
+```
+
+- AtCoder ABC175 D — **Moving Piece** ([atcoder.jp](https://atcoder.jp/contests/abc175/tasks/abc175_d?utm_source=openai))
+```text
+https://atcoder.jp/contests/abc175/tasks/abc175_d
+```
+
+- AtCoder ABC179 E — **Sequence Sum** ([atcoder.jp](https://atcoder.jp/contests/abc179/tasks/abc179_e?utm_source=openai))
+```text
+https://atcoder.jp/contests/abc179/tasks/abc179_e
+```

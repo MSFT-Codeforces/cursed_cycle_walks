@@ -1,0 +1,71 @@
+
+You are an expert competitive programmer. 
+You will be provided with a problem statement, first analyze the problem, then provide your solution in Python. 
+Consider edge cases, time complexity, and space complexity. 
+Make sure your solution handles all constraints mentioned in the problem. 
+Your final solution should be a complete, compilable Python program in a python codeblock.
+
+**Cursed Cycle Walks**
+
+You are given a permutation $p$ of $\{1,2,\dots,n\}$ and a binary string $s$ of length $n$:
+
+- $p_i$ denotes the next vertex visited from vertex $i$.
+- $s_i='0'$ means vertex $i$ is **cursed**, and $s_i='1'$ means it is **safe**.
+
+You are also given an array $L$ where $L_i$ is a non-negative integer.
+
+Starting from vertex $i$, consider the infinite walk:
+$$
+i,\ p_i,\ p_{p_i},\ p_{p_{p_i}},\dots
+$$
+
+Let $G(i)$ be the number of cursed vertices among the first $L_i$ visited vertices of this walk (the starting vertex counts as the first). If $L_i=0$, then $G(i)=0$.
+
+For each test case, output $G(1),G(2),\dots,G(n)$.
+
+**Input Format:-**
+
+The first line contains an integer $t$ — the number of test cases.
+
+For each test case:
+1. One integer $n$.
+2. $n$ integers $p_1,p_2,\dots,p_n$ — a permutation of $\{1,2,\dots,n\}$.
+3. A string $s$ of length $n$ consisting only of characters `'0'` and `'1'`.
+4. $n$ integers $L_1,L_2,\dots,L_n$.
+
+**Output Format:-**
+
+For each test case, print $n$ integers:
+$$
+G(1)\ G(2)\ \dots\ G(n)
+$$
+in one line.
+
+**Constraints:-**
+
+- $1 \le t \le 2 \cdot 10^5$
+- $1 \le n \le 2 \cdot 10^5$
+- $p$ is a permutation of $\{1,\dots,n\}$
+- $s$ consists of `'0'` and `'1'$
+- $0 \le L_i \le 10^{18}$
+- $\sum n \le 2 \cdot 10^5$ over all test cases
+
+**Examples:-**
+ - **Input:**
+```
+2
+5
+2 3 4 5 1
+01010
+1 2 5 6 0
+6
+2 1 4 3 6 5
+001111
+3 1 2 5 4 7
+```
+
+ - **Output:**
+```
+1 1 3 3 0
+3 1 0 0 0 0
+```

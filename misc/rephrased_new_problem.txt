@@ -1,0 +1,207 @@
+## Problem: The Clockwork Caravan’s Cursed Stops
+
+In the desert kingdom of Arithmia, an ancient **clockwork caravan** travels between \(n\) outposts. From every outpost there is **exactly one** enchanted road leading to the next outpost, and every outpost is reached by **exactly one** road as well. This means the roads form a perfect system of loops.
+
+You are given:
+
+- A mapping \(p\), where \(p_i\) is the next outpost the caravan goes to from outpost \(i\). (It is a permutation of \(1..n\).)
+- A string \(s\) of length \(n\):
+  - \(s_i = '0'\): outpost \(i\) is **cursed**
+  - \(s_i = '1'\): outpost \(i\) is **safe**
+- An array \(L\) where \(L_i\) is how many outposts are counted in the travel log if the caravan starts at outpost \(i\).
+
+Starting from outpost \(i\), the caravan visits:
+
+\[
+i,\ p_i,\ p_{p_i},\ p_{p_{p_i}},\dots
+\]
+
+Let \(G(i)\) be the number of **cursed** outposts among the **first \(L_i\)** visited outposts (the starting outpost counts as the 1st). If \(L_i = 0\), then \(G(i)=0\).
+
+For each test case, compute \(G(1),G(2),\dots,G(n)\).
+
+---
+
+### Input Format
+- First line: integer \(t\) — number of test cases.
+For each test case:
+1. Integer \(n\) \((1 \le n \le 2\cdot 10^5)\)
+2. \(n\) integers \(p_1,\dots,p_n\) — a permutation of \(1..n\)
+3. String \(s\) of length \(n\) consisting of `'0'` and `'1'`
+4. \(n\) integers \(L_1,\dots,L_n\) \((0 \le L_i \le 10^{18})\)
+
+Constraint: \(\sum n \le 2\cdot 10^5\) over all test cases.
+
+---
+
+### Output Format
+For each test case, output \(n\) integers:
+\[
+G(1)\; G(2)\; \dots\; G(n)
+\]
+on one line.
+
+---
+
+## Sample Input
+```
+2
+5
+2 3 4 5 1
+01010
+1 2 5 6 0
+6
+2 1 4 3 6 5
+001111
+3 1 2 5 4 7
+```
+
+## Sample Output
+```
+1 1 3 3 0
+3 1 0 0 0 0
+```
+
+---
+
+## Editorial
+
+### 1) Why this is about cycles
+Because \(p\) is a permutation, every node has outdegree \(1\) and indegree \(1\). Therefore, the graph decomposes into **disjoint directed cycles**.
+
+So if you start anywhere, you will stay inside that node’s cycle forever, looping around it repeatedly.
+
+---
+
+### 2) Solve one cycle efficiently
+Take one cycle in forward travel order:
+\[
+c_0, c_1, \dots, c_{m-1}
+\]
+where \(p_{c_j} = c_{(j+1)\bmod m}\).
+
+Let:
+- \(m\) = cycle length
+- \(B\) = number of cursed nodes in the cycle (where \(s[v]='0'\))
+
+For a node \(v=c_{\text{pos}}\) and a log length \(L_v\):
+
+- Number of full loops:
+  \[
+  q = \left\lfloor \frac{L_v}{m} \right\rfloor
+  \]
+  contributes \(q \cdot B\) cursed nodes.
+
+- Remainder steps:
+  \[
+  r = L_v \bmod m
+  \]
+  contributes the number of cursed nodes in:
+  \[
+  c_{\text{pos}}, c_{\text{pos}+1}, \dots, c_{\text{pos}+r-1}
+  \]
+  wrapping around cyclically.
+
+We need to compute that remainder segment quickly for every start position.
+
+---
+
+### 3) O(1) remainder queries using a doubled prefix sum
+Build an array `black[j]` for the cycle (1 if cursed, else 0).
+
+To handle wrap-around segments, duplicate the cycle conceptually to length \(2m\), and build prefix sums:
+- `pref[k]` = number of cursed nodes in first `k` items of the doubled sequence
+
+Then for a start position `pos` and length `r` (where \(0 \le r < m\)):
+\[
+\text{segment} = pref[pos+r] - pref[pos]
+\]
+This is valid because the segment lies entirely within the doubled array.
+
+---
+
+### 4) Full algorithm
+For each test case:
+1. Decompose the permutation into cycles (standard visited-walk).
+2. For each cycle:
+   - compute `total_black = B`
+   - build doubled prefix sums
+   - for each node \(v\) in that cycle:
+     - if \(L_v=0\), answer is 0
+     - else compute \(q,r\) and:
+       \[
+       G(v) = q\cdot B + \text{segmentBlack}(pos(v), r)
+       \]
+
+---
+
+### Complexity
+- Each node is visited once in cycle discovery and processed once in its cycle.
+- Time: \(O(n)\) per test case
+- Memory: \(O(n)\)
+- Over all tests: \(O(\sum n)\), and \(\sum n \le 2\cdot 10^5\)
+
+---
+
+## Reference Implementation (Python 3)
+
+```python
+import sys
+
+def solve() -> None:
+    it = iter(sys.stdin.buffer.read().split())
+    t = int(next(it))
+    out_lines = []
+
+    for _ in range(t):
+        n = int(next(it))
+        p = [int(next(it)) - 1 for _ in range(n)]
+        s = next(it).decode()
+        L = [int(next(it)) for _ in range(n)]
+
+        vis = [False] * n
+        pos_in_cycle = [-1] * n
+        ans = [0] * n
+
+        for start in range(n):
+            if vis[start]:
+                continue
+
+            # Extract the whole cycle containing 'start'
+            cur = start
+            cycle = []
+            while not vis[cur]:
+                vis[cur] = True
+                pos_in_cycle[cur] = len(cycle)
+                cycle.append(cur)
+                cur = p[cur]
+
+            m = len(cycle)
+            black = [1 if s[v] == '0' else 0 for v in cycle]
+            total_black = sum(black)
+
+            # Prefix sums over doubled cycle to answer wrap-around segments
+            pref = [0] * (2 * m + 1)
+            for j in range(2 * m):
+                pref[j + 1] = pref[j] + black[j % m]
+
+            # Answer queries for nodes in this cycle
+            for v in cycle:
+                Lv = L[v]
+                if Lv == 0:
+                    ans[v] = 0
+                    continue
+
+                q, r = divmod(Lv, m)
+                pos = pos_in_cycle[v]
+                seg_black = pref[pos + r] - pref[pos]
+                ans[v] = q * total_black + seg_black
+
+        out_lines.append(" ".join(map(str, ans)))
+
+    sys.stdout.write("\n".join(out_lines))
+
+if __name__ == "__main__":
+    solve()
+```
+

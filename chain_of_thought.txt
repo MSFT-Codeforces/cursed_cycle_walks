@@ -1,0 +1,150 @@
+**[section_01]**
+Identify inputs, outputs, and definitions without discussing solution methods
+**[atomic_01_01]**
+Each test case provides a directed mapping $p$ on vertices $\{1,2,\dots,n\}$, where $p_i$ is the next vertex visited from $i$. The mapping is a permutation, so every vertex has exactly one outgoing edge and exactly one incoming edge.
+**[atomic_01_02]**
+A binary string $s$ of length $n$ labels each vertex: $s_i='0'$ means vertex $i$ is cursed, and $s_i='1'$ means it is safe. The task is to count cursed vertices encountered in prefixes of walks.
+**[atomic_01_03]**
+For a starting vertex $i$, the walk is defined as the infinite sequence obtained by repeatedly applying $p$:
+$$
+i,\ p_i,\ p_{p_i},\ p_{p_{p_i}},\dots
+$$
+The starting vertex counts as the first visited vertex in this sequence.
+**[atomic_01_04]**
+An array $L$ is given where $L_i$ is the length of the prefix of the walk (starting at $i$) that should be considered. If $L_i=0$, the prefix is empty.
+**[atomic_01_05]**
+Define $G(i)$ to be the number of cursed vertices among the first $L_i$ visited vertices when starting from $i$. The required output per test case is the sequence $G(1),G(2),\dots,G(n)$ printed on one line.
+
+---
+
+**[section_02]**
+List edge cases and test scenarios to validate interpretation (no solution discussion)
+**[atomic_02_01]**
+Case $n=1$: necessarily $p_1=1$, so the walk never leaves vertex $1$. This scenario checks whether counting is correct for a cycle of length $1$, including very large $L_1$ values.
+**[atomic_02_02]**
+All-safe string: if every $s_i='1'$, then for every $i$ and any $L_i$, the result must satisfy $G(i)=0$. This confirms that the interpretation of “cursed” matches the character `'0'`.
+**[atomic_02_03]**
+All-cursed string: if every $s_i='0'$, then for every $i$, the first $L_i$ visited vertices are all cursed, so $G(i)=L_i$. This is a strong sanity check for off-by-one mistakes.
+**[atomic_02_04]**
+Zero-length logs: include tests where many $L_i=0$ mixed with nonzero values. The expected behavior is that $G(i)=0$ whenever $L_i=0$, regardless of $p$ and $s$.
+**[atomic_02_05]**
+Multiple disjoint cycles: permutations can break into several separate cycles. Tests with at least two cycles verify that outputs for vertices in different cycles do not accidentally interact.
+**[atomic_02_06]**
+Wrap-around counting: choose $L_i$ such that the prefix crosses the “end” of a cycle order (for example, $L_i$ slightly less than, equal to, and slightly greater than the cycle length). This ensures the definition of the walk is applied correctly across repeated looping.
+**[atomic_02_07]**
+Large $L_i$ near $10^{18}$: include at least one test where $L_i \gg n$. This checks that the computation conceptually handles many full repetitions of the cycle and does not rely on iterating $L_i$ steps.
+
+---
+
+**[section_03]**
+Implement brute-force walk simulation directly from the definition
+**[atomic_03_01]**
+A straightforward first attempt is to compute each $G(i)$ by simulating the walk starting at $i$ for exactly $L_i$ visited vertices. At each step, we examine the current vertex label in $s$ and increment a counter if it is cursed, then move to the next vertex using $p$.
+**[atomic_03_02]**
+This method matches the statement exactly, which makes it appealing for correctness, but it immediately conflicts with the constraints. Since $L_i$ can be as large as $10^{18}$, even a single start vertex could require an infeasible number of iterations.
+**[atomic_03_03]**
+The inefficiency is fundamental: the walk in a permutation repeats, so brute force wastes time recounting the same cycle positions over and over. The approach does not exploit repetition and thus performs redundant work proportional to $L_i$.
+**[atomic_03_04]**
+Worst-case time complexity (within constraints) is $O(n \cdot L_{\max})$, which can be as high as $O(n \cdot 10^{18})$ per test case. Space overhead is small, but the time bound makes this approach unusable.
+**[atomic_03_05]**
+This failure suggests the first refinement goal: avoid iterating proportional to $L_i$, especially when $L_i$ is huge, by leveraging the repetitive structure induced by the permutation.
+
+---
+
+**[section_04]**
+Use per-start cycle repetition arithmetic while still recomputing cycles for each start
+**[atomic_04_01]**
+Because $p$ is a permutation, repeatedly applying $p$ from any start must eventually return to the start, forming a directed cycle. For a fixed start $i$, the walk is periodic with some period $m$ (the cycle length containing $i$).
+**[atomic_04_02]**
+With the period $m$, we can rewrite:
+$$
+L_i = q \cdot m + r,\quad 0 \le r < m
+$$
+Then the first $L_i$ visited vertices consist of $q$ complete traversals of the cycle plus $r$ additional vertices from the start position along the cycle.
+**[atomic_04_03]**
+A naive way to apply this idea for each start $i$ is:
+1. Walk forward until returning to $i$ to discover the cycle length $m$.
+2. During that walk, count the number of cursed vertices in that cycle, call it $B$.
+3. Count cursed vertices among the first $r$ vertices of the cycle starting at $i$ by stepping forward $r$ times.
+Then set $G(i)=q \cdot B + (\text{remainder count})$.
+**[atomic_04_04]**
+This avoids dependence on $L_i$ being huge, but it still repeats nearly identical work for every vertex in the same cycle. In a cycle of length $m$, each start re-discovers the same cycle and recounts similar segments.
+**[atomic_04_05]**
+Worst-case time complexity becomes $O(n^2)$ (within constraints) when the permutation is a single cycle: each of $n$ start vertices may traverse $O(n)$ steps to rediscover the cycle and compute the remainder. This is an improvement over $O(n \cdot 10^{18})$, but still too slow for $n$ up to $2 \cdot 10^5$.
+**[atomic_04_06]**
+The main limitation is duplicated cycle work. The next refinement must share cycle structure across all vertices, so that each cycle is identified and prepared only once.
+
+---
+
+**[section_05]**
+Precompute cycles once and answer remainder counts with a Fenwick tree per cycle
+**[atomic_05_01]**
+A better approach is to decompose the permutation into disjoint directed cycles once per test case. By maintaining a visited array and following $p$ pointers, each vertex is assigned to exactly one cycle, and we can record its position within that cycle order.
+**[atomic_05_02]**
+For a cycle written in forward order as $c_0,c_1,\dots,c_{m-1}$ (where $p_{c_j}=c_{(j+1)\bmod m}$), define:
+$$
+\text{black}[j] = [s_{c_j}='0'],\quad B=\sum_{j=0}^{m-1}\text{black}[j]
+$$
+Then for a vertex $v=c_{\text{pos}}$ and $L_v=q m+r$, the full-loop contribution is always $q \cdot B$.
+**[atomic_05_03]**
+The remaining task per vertex is to compute the number of cursed vertices in a cyclic segment of length $r$ starting at $\text{pos}$. Wrap-around makes direct range sums on $\text{black}[0..m-1]$ inconvenient, so we conceptually double the cycle:
+$$
+\text{black2}[k]=\text{black}[k\bmod m],\quad 0 \le k < 2m
+$$
+Now any segment of length $r<m$ starting at $\text{pos}$ becomes a contiguous segment in $\text{black2}$.
+**[atomic_05_04]**
+In this attempt, we build a Fenwick tree (Binary Indexed Tree) over $\text{black2}$ for each cycle, so we can answer each remainder query as a range-sum query in $O(\log m)$. This eliminates the $O(r)$ stepping that caused quadratic behavior before.
+**[atomic_05_05]**
+Time complexity becomes $O(n \log n)$ per test case: cycle discovery is $O(n)$, Fenwick construction over all doubled cycles is $O(n)$ updates, and there are $n$ remainder queries each costing $O(\log n)$ in the worst case. Space complexity is $O(n)$.
+**[atomic_05_06]**
+While $O(n \log n)$ is typically fast enough, this approach still uses a dynamic data structure even though the data never changes. Since the arrays are static, we can further refine to $O(1)$ queries using prefix sums, improving the asymptotic time to linear.
+
+---
+
+**[section_06]**
+Replace Fenwick queries with doubled prefix sums to achieve linear time
+**[atomic_06_01]**
+Because the cycle arrays are static (no updates), a prefix sum array is sufficient. For each cycle, we use the same doubled representation and build:
+$$
+\text{pref}[0]=0,\quad \text{pref}[k+1]=\text{pref}[k]+\text{black}[k\bmod m]
+$$
+for $0 \le k < 2m$.
+**[atomic_06_02]**
+Then for a vertex at position $\text{pos}$ and remainder length $r$ (with $0 \le r < m$), the number of cursed vertices in the remainder segment is:
+$$
+\text{seg\_black}=\text{pref}[\text{pos}+r]-\text{pref}[\text{pos}]
+$$
+This works without extra wrap-around cases because $\text{pos}+r \le \text{pos}+m \le 2m$.
+**[atomic_06_03]**
+For each vertex $v$ in the cycle with $L_v=q m+r$, we combine contributions:
+- Full loops: $q \cdot B$
+- Remainder segment: $\text{pref}[\text{pos}(v)+r]-\text{pref}[\text{pos}(v)]$
+So:
+$$
+G(v)=q \cdot B + \text{pref}[\text{pos}(v)+r]-\text{pref}[\text{pos}(v)]
+$$
+and the special case $L_v=0$ naturally yields $q=r=0$ and thus $G(v)=0$.
+**[atomic_06_04]**
+This refinement strictly improves the previous approach: each remainder query drops from $O(\log n)$ to $O(1)$, and preprocessing per cycle is linear in cycle size. No heavy data structure is required.
+**[atomic_06_05]**
+Overall complexity per test case becomes:
+- Time: $O(n)$ to discover cycles and compute all answers.
+- Space: $O(n)$ for visited flags, position mapping, answer storage, and prefix sums (the total prefix-sum sizes over all cycles are proportional to $2n$).
+This matches the tight requirement $\sum n \le 2 \cdot 10^5$.
+
+---
+
+**[section_07]**
+Validate correctness conditions and implementation pitfalls for the final method
+**[atomic_07_01]**
+Off-by-one correctness hinges on interpreting “first $L_i$ visited vertices” with the start counted as the first. The segment formula uses a length-$r$ segment starting exactly at $\text{pos}(v)$, so when $r=1$ it includes only the start vertex, and when $r=0$ it includes nothing.
+**[atomic_07_02]**
+The condition $0 \le r < m$ is essential for safe indexing into the doubled prefix array. Since $r=L_v \bmod m$, this always holds, ensuring $\text{pos}(v)+r$ never exceeds $2m$ and the subtraction is well-defined.
+**[atomic_07_03]**
+Cycles of length $1$ should be explicitly considered during reasoning: here $m=1$, $r$ is always $0$, and $q=L_v$. The formula yields $G(v)=q \cdot B$, which equals $L_v$ if the single vertex is cursed and $0$ otherwise, matching expectations.
+**[atomic_07_04]**
+Very large $L_v$ values affect only $q=\lfloor L_v/m \rfloor$, which can be as large as $10^{18}$. The computation remains safe because it is just integer multiplication by $B \le m \le n$, and Python’s integers handle large values without overflow.
+**[atomic_07_05]**
+Multi-testcase correctness requires reinitializing per-test-case arrays (visited markers, position mapping, and answers). Since $\sum n$ is bounded, allocating arrays of size $n$ per test case is acceptable, but they must not accidentally retain data from previous test cases.
+**[atomic_07_06]**
+A compact set of unit-level sanity checks (conceptually) should include: $(n=1)$, all-safe, all-cursed, mixed labels on a single cycle, and multiple cycles with mixed $L_i$ including zeros. These checks target the most common logical mistakes: label interpretation, prefix length handling, and cycle wrap-around counting.

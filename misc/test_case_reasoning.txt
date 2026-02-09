@@ -1,0 +1,106 @@
+### Key observations to guide test design
+Because \(p\) is a **permutation**, the directed graph is a disjoint union of **directed cycles only** (every node has outdegree 1 and indegree 1, so there are **no trees** feeding into cycles). The walk from any \(i\) is just its cycle traversed forever. So each \(G(i)\) depends only on:
+- the cycle containing \(i\),
+- the rotation starting at \(i\),
+- \(L_i\) possibly being huge (\(\le 10^{18}\)) so counting must use “full cycles + remainder”.
+
+This structure suggests tests should focus on cycle decomposition correctness and wrap-around counting on cycles.
+
+---
+
+## 1) Input range boundaries
+Cover extremes of each parameter:
+
+- **Smallest \(n\)**: \(n=1\)
+  - \(p_1=1\) only
+  - \(s_1\in\{0,1\}\)
+  - \(L_1\in\{0,1,2,10^{18}\}\) to verify repetition and the \(L_i=0\Rightarrow 0\) rule.
+
+- **Largest \(n\)**: \(n=2\cdot 10^5\) in one test case
+  - Ensures overall \(O(n)\) performance and memory correctness.
+
+- **Largest \(t\)**: \(t=2\cdot 10^5\) with tiny \(n\) (e.g., many \(n=1\) or \(n=2\))
+  - Catches per-test overhead, reinitialization bugs, and I/O bottlenecks.
+  - Verifies respecting \(\sum n\le 2\cdot 10^5\).
+
+- **Largest \(L_i\)**: \(L_i=10^{18}\)
+  - Forces proper 64-bit usage for the answer and for divisions/mods by cycle length.
+
+---
+
+## 2) Structural edge cases
+Since everything is cycles, ensure diversity in cycle structure and in the cursed pattern \(s\).
+
+### Cycle structure coverage
+- **All fixed points**: \(p_i=i\) (all cycles length 1).
+  - Then \(G(i)\) should be \(0\) if safe, else \(L_i\) if cursed (except \(L_i=0\)).
+
+- **Single long cycle**: \(p_i=i+1,\, p_n=1\).
+  - Maximizes wrap-around complexity; breaks any simulation-based approach.
+
+- **Many small cycles**: e.g., all 2-cycles, or a mix of lengths (1,2,3,5,…).
+  - Catches incorrect cycle extraction and per-cycle processing.
+
+- **Mixed cycle lengths in one test**
+  - Ensures no accidental assumptions about uniform cycle size.
+
+### String \(s\) patterns
+- **All safe** (`111...1`) → all answers must be 0 regardless of \(L\).
+- **All cursed** (`000...0`) → answers must be \(L_i\) (except \(L_i=0\)).
+- **Alternating** (`0101...`) on a long cycle
+  - Stresses partial counts and wrap-around.
+- **Single cursed vertex** in an otherwise safe cycle (and vice versa)
+  - Good for detecting off-by-one in “first \(L\)” window.
+
+### \(L\) patterns
+- **All \(L_i=0\)**: all outputs must be 0 (special-case correctness).
+- **All \(L_i=1\)**: output depends only on whether the start vertex is cursed.
+- Values around the cycle length \(k\):
+  - \(L_i = k-1,\, k,\, k+1\)
+  - \(L_i = 2k-1,\, 2k,\, 2k+1\)
+  These are classic wrap boundaries where remainder logic breaks.
+- **Different \(L_i\) within the same cycle**:
+  - Mix of 0, small, exact multiples of \(k\), and huge values.
+
+---
+
+## 3) Stress / worst-case conditions
+- **One test with \(n=2\cdot 10^5\)**, \(p\) is a single big cycle, \(L_i\) all \(10^{18}\)
+  - Ensures truly linear-time behavior (any per-node traversal proportional to \(L\) or cycle length will TLE).
+
+- **One big cycle with adversarial \(L_i\) remainders**
+  - Many \(L_i\) engineered so \(L_i \bmod k\) varies across all residues, stressing remainder handling.
+
+- **Huge number of test cases with tiny \(n\)**
+  - Stresses repeated allocation/clearing, visited-array resets, and fast I/O.
+
+- **Skewed cursed distribution** on a big cycle:
+  - e.g., first half cursed, second half safe, to stress prefix-sum correctness around the cycle break.
+
+---
+
+## 4) Common implementation mistakes to target
+- **Off-by-one in definition**:
+  - “first \(L_i\) visited vertices” includes the starting vertex.
+  - Must include tests with \(L_i=0\) and \(L_i=1\).
+
+- **Wrong handling of \(L_i=0\)**:
+  - Some code might still count the start vertex; must output 0.
+
+- **Remainder = 0 handling**:
+  - When \(L_i\) is an exact multiple of cycle length \(k\), remainder logic is easy to mishandle (counting an extra partial segment or counting none).
+
+- **Integer type issues**:
+  - 32-bit overflow is possible (since \(L_i\) up to \(10^{18}\)).
+  - Using 64-bit (`long long`) is sufficient for all intermediate values if computed sensibly: with \(q=\lfloor L/k\rfloor\) and \(c\le k\), we have \(q\cdot c \le q\cdot k \le L \le 10^{18}\), so it stays within 64-bit. (But careless use of 32-bit or floating types will break.)
+
+- **Indexing mistakes (1-based vs 0-based)**:
+  - Especially while building cycles and doing cyclic prefix sums / rotations.
+
+- **Misinterpreting cursed vs safe**:
+  - Need tests where the correct answer differs strongly depending on counting `'0'` (cursed) rather than `'1'`.
+
+---
+
+## 5) Invalid input
+Not applicable: inputs are guaranteed valid (permutation, correct lengths, etc.), so tests should remain within constraints. (Still include “degenerate but valid” cases like \(n=1\), \(L_i=0\), all fixed points.)

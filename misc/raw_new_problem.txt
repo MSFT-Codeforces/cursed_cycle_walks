@@ -1,0 +1,150 @@
+## Problem: Black Nodes in a Long Permutation Walk
+
+You are given a permutation \(p\) of \(\{1,2,\dots,n\}\). For each starting vertex \(i\), consider the infinite walk obtained by repeatedly applying \(p\):
+
+\[
+i,\ p_i,\ p_{p_i},\ p_{p_{p_i}},\dots
+\]
+
+Each vertex \(k\) is colored:
+- **black** if \(s_k = '0'\)
+- **white** if \(s_k = '1'\)
+
+You are also given an array \(L\) of length \(n\). Define \(G(i)\) as the number of black vertices among the **first \(L_i\)** visited vertices of the walk starting from \(i\). The starting vertex counts as the 1st visited vertex. If \(L_i=0\), then \(G(i)=0\).
+
+Compute \(G(1),G(2),\dots,G(n)\) for each test case.
+
+---
+
+### Input Format
+The first line contains an integer \(t\) — the number of test cases.
+
+For each test case:
+1. An integer \(n\) \((1 \le n \le 2\cdot 10^5)\).
+2. \(n\) integers \(p_1,p_2,\dots,p_n\) — a permutation of \(1..n\).
+3. A string \(s\) of length \(n\) consisting of characters `'0'` and `'1'`.
+4. \(n\) integers \(L_1,L_2,\dots,L_n\) \((0 \le L_i \le 10^{18})\).
+
+It is guaranteed that the sum of \(n\) over all test cases does not exceed \(2\cdot 10^5\).
+
+---
+
+### Output Format
+For each test case, output \(n\) integers:
+\[
+G(1)\; G(2)\; \dots\; G(n)
+\]
+on a single line.
+
+---
+
+## Editorial / Solution
+
+### Key Observation: A permutation is a disjoint union of cycles
+Since \(p\) is a permutation, every node has outdegree 1 and indegree 1, so the graph consists only of disjoint directed cycles. Therefore, starting from any node \(i\), the walk stays within its cycle forever, looping around it repeatedly.
+
+So the task reduces to answering, for each node \(i\) in a cycle:
+- In the first \(L_i\) steps along the cycle (with repetition), how many visited nodes are black?
+
+### Computing \(G(i)\) for one cycle
+Let a cycle in forward order (following \(p\)) be:
+\[
+c_0, c_1, \dots, c_{m-1}
+\]
+where \(p_{c_j} = c_{(j+1)\bmod m}\).  
+Let \(B\) be the number of black nodes in this cycle.
+
+For a node \(v = c_{\text{pos}}\) and a length \(L\):
+- Full laps around the cycle: \(q = \left\lfloor \frac{L}{m} \right\rfloor\) contribute \(q \cdot B\) black nodes.
+- Remaining steps: \(r = L \bmod m\) contribute the number of black nodes in the segment:
+  \[
+  c_{\text{pos}}, c_{\text{pos}+1}, \dots, c_{\text{pos}+r-1}
+  \]
+  (indices taken modulo \(m\)).
+
+To answer the segment count in \(O(1)\), build prefix sums on the cycle duplicated twice (length \(2m\)). Then any contiguous segment of length \(< m\) starting anywhere is a normal interval in this doubled array.
+
+### Algorithm
+For each test case:
+1. Find each cycle by walking along \(p\) from an unvisited node (in a permutation, this visits exactly the entire cycle).
+2. Record the position of each node within its cycle.
+3. Compute \(B\) and prefix sums over the doubled cycle.
+4. For each node in the cycle, compute:
+   \[
+   G(v) = q\cdot B + \text{segmentBlackCount}(\text{pos}, r)
+   \]
+   with \(q,r = \text{divmod}(L_v, m)\).
+
+### Correctness Notes
+- If \(L_i=0\), no vertices are counted, so \(G(i)=0\).
+- If \(r=0\), the remainder segment is empty and contributes 0, which correctly corresponds to exactly \(q\) full cycles.
+
+### Complexity
+- Each node is processed exactly once as part of its cycle.
+- Time: \(O(n)\) per test case.
+- Memory: \(O(n)\).
+- Over all test cases: \(O\left(\sum n\right)\), with \(\sum n \le 2\cdot 10^5\).
+
+---
+
+## Reference Implementation (Python)
+
+```python
+import sys
+
+def solve() -> None:
+    it = iter(sys.stdin.buffer.read().split())
+    t = int(next(it))
+    out_lines = []
+
+    for _ in range(t):
+        n = int(next(it))
+        p = [int(next(it)) - 1 for _ in range(n)]
+        s = next(it).decode()
+        L = [int(next(it)) for _ in range(n)]
+
+        vis = [False] * n
+        pos_in_cycle = [-1] * n
+        ans = [0] * n
+
+        for start in range(n):
+            if vis[start]:
+                continue
+
+            # In a permutation, following p from any node stays within its cycle
+            # and will visit every node of that cycle exactly once before repeating.
+            cur = start
+            cycle = []
+            while not vis[cur]:
+                vis[cur] = True
+                pos_in_cycle[cur] = len(cycle)
+                cycle.append(cur)
+                cur = p[cur]
+
+            m = len(cycle)
+            black = [1 if s[v] == '0' else 0 for v in cycle]
+            total_black = sum(black)
+
+            # Prefix sums on doubled cycle: length 2m
+            pref = [0] * (2 * m + 1)
+            for j in range(2 * m):
+                pref[j + 1] = pref[j] + black[j % m]
+
+            for v in cycle:
+                Lv = L[v]
+                if Lv == 0:
+                    ans[v] = 0
+                    continue
+
+                q, r = divmod(Lv, m)
+                idx = pos_in_cycle[v]
+                seg_black = pref[idx + r] - pref[idx]
+                ans[v] = q * total_black + seg_black
+
+        out_lines.append(" ".join(map(str, ans)))
+
+    sys.stdout.write("\n".join(out_lines))
+
+if __name__ == "__main__":
+    solve()
+```

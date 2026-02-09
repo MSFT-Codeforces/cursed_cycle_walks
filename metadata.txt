@@ -1,0 +1,9 @@
+# Metadata
+**Category:** - Coding
+**Topic:** - Competitive Programming
+**Subtopic:** - ["Graph Algorithms", "Graphs and Networks", "Arrays and Lists", "Basic Data Structures", "Algorithm Complexity and Big O Notation"]
+**Difficulty:** - Hard
+**Languages:** - Python
+**Number of Approaches:** - 4, ($O(\sum_{i=1}^n L_i)$ -> $O(n^2)$ -> $O(n \log n)$ -> $O(n)$)
+**Number of Chains:** - 7
+**Model-Breaking:** - False

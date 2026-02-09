@@ -1,0 +1,119 @@
+**Problem Statement**
+You are given a permutation \(p\) of \(\{1,2,\dots,n\}\). Sakurako says that an integer \(j\) is *reachable* from an integer \(i\) if it is possible to transform \(i\) into \(j\) by repeatedly applying the operation:
+
+- replace \(i\) with \(p_i\) (i.e. set \(i := p_i\)) any number of times.
+
+For example, if \(p=[3,5,6,1,2,4]\), then \(4\) is reachable from \(1\) because:
+\(1 \rightarrow p_1=3 \rightarrow p_3=6 \rightarrow p_6=4\).
+
+Each integer \(k \in \{1,\dots,n\}\) is colored either black or white:
+- if \(s_k = '0'\), then \(k\) is black,
+- if \(s_k = '1'\), then \(k\) is white.
+
+Define \(F(i)\) as the number of black integers that are reachable from \(i\).
+
+Compute \(F(i)\) for all \(1 \le i \le n\) for each test case.
+
+**Input Format**
+The first line contains an integer \(t\) (\(1 \le t \le 10^4\)) — the number of test cases.
+
+For each test case:
+- The first line contains an integer \(n\) (\(1 \le n \le 2\cdot 10^5\)).
+- The second line contains \(n\) integers \(p_1,p_2,\dots,p_n\) — a permutation of \(1..n\).
+- The third line contains a string \(s\) of length \(n\) consisting of characters `'0'` and `'1'`, where \(s_k\) is the color of integer \(k\).
+
+It is guaranteed that the sum of \(n\) over all test cases does not exceed \(2\cdot 10^5\).
+
+**Output Format**
+For each test case, output \(n\) integers:
+\(F(1), F(2), \dots, F(n)\).
+
+**Examples**
+Input:
+```
+5
+1
+1
+0
+5
+1 2 4 5 3
+10101
+5
+5 4 1 3 2
+10011
+6
+3 5 6 1 2 4
+010000
+6
+1 2 3 4 5 6
+100110
+```
+
+Output:
+```
+1
+0 1 1 1 1
+2 2 2 2 2
+4 1 4 4 1 4
+0 1 1 0 0 1
+```
+
+**Editorial**
+A permutation defines a directed graph where every vertex \(i\) has exactly one outgoing edge to \(p_i\). Such a graph is a disjoint union of cycles.
+
+If you start from \(i\) and repeatedly apply \(i := p_i\), you will traverse exactly the cycle that contains \(i\). Therefore, the set of integers reachable from \(i\) is precisely the set of vertices in \(i\)'s cycle.
+
+So:
+- \(F(i)\) equals the number of black vertices in the cycle containing \(i\).
+
+Algorithm (per test case):
+1. Maintain a visited array.
+2. For each unvisited vertex, follow \(p\) until the cycle closes, collecting all vertices of that cycle.
+3. Count how many of them are black (i.e. have \(s[v]='0'\)).
+4. Assign this count as the answer for every vertex in the cycle.
+
+This runs in \(O(n)\) time per test case, and \(O(n)\) memory.
+
+**Code**
+```python
+import sys
+
+
+def solve() -> None:
+    it = iter(sys.stdin.read().strip().split())
+    t = int(next(it))
+    out_lines = []
+
+    for _ in range(t):
+        n = int(next(it))
+        p = [int(next(it)) - 1 for _ in range(n)]
+        s = next(it)
+
+        ans = [0] * n
+        vis = [False] * n
+
+        for i in range(n):
+            if vis[i]:
+                continue
+            cur = i
+            cycle = []
+            while not vis[cur]:
+                vis[cur] = True
+                cycle.append(cur)
+                cur = p[cur]
+
+            black_cnt = 0
+            for v in cycle:
+                if s[v] == '0':
+                    black_cnt += 1
+            for v in cycle:
+                ans[v] = black_cnt
+
+        out_lines.append(" ".join(map(str, ans)))
+
+    sys.stdout.write("\n".join(out_lines))
+
+
+if __name__ == "__main__":
+    solve()
+```
