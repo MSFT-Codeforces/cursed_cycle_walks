@@ -7,3 +7,4 @@
 **Number of Approaches:** - 4, ($O(\sum_{i=1}^n L_i)$ -> $O(n^2)$ -> $O(n \log n)$ -> $O(n)$)
 **Number of Chains:** - 7
 **Model-Breaking:** - False
+**GitHub:** - https://github.com/MSFT-Codeforces/cursed_cycle_walks

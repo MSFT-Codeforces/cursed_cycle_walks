@@ -1,16 +1,16 @@
 {
-  "original": "https://www.codeforces.com/problemset/problem/2008/D",
-  "title": "Cursed Cycle Walks",
-  "tags": [
-    "Graph Algorithms",
-    "Graphs and Networks",
-    "Arrays and Lists",
-    "Basic Data Structures",
-    "Algorithm Complexity and Big O Notation"
-  ],
-  "model_breaking": false,
-  "time": 1,
-  "space": 128,
-  "new_colab_link": "https://colab.research.google.com/drive/1qSsjQAyVVKOYhACY4ob8lKP1Uo9c5KMR",
-  "github_link": "https://github.com/MSFT-Codeforces/cursed_cycle_walks"
+    "original": "https://www.codeforces.com/problemset/problem/2008/D",
+    "title": "Cursed Cycle Walks",
+    "tags": [
+        "Graph Algorithms",
+        "Graphs and Networks",
+        "Arrays and Lists",
+        "Basic Data Structures",
+        "Algorithm Complexity and Big O Notation"
+    ],
+    "model_breaking": false,
+    "time": 1,
+    "space": 128,
+    "new_colab_link": "https://colab.research.google.com/drive/1qSsjQAyVVKOYhACY4ob8lKP1Uo9c5KMR",
+    "github_link": "https://github.com/MSFT-Codeforces/cursed_cycle_walks"
 }

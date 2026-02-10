@@ -18,20 +18,24 @@ Define $G(i)$ to be the number of cursed vertices among the first $L_i$ visited 
 ---
 
 **[section_02]**
-List edge cases and test scenarios to validate interpretation (no solution discussion)
+Explain the provided sample test cases from the problem statement, then list edge cases for validation (no solution discussion)
 **[atomic_02_01]**
-Case $n=1$: necessarily $p_1=1$, so the walk never leaves vertex $1$. This scenario checks whether counting is correct for a cycle of length $1$, including very large $L_1$ values.
+The problem statement gives two example blocks. The first block has five test cases: (1) $n=1$, $s="0"$, $L_1=0$ $\to$ $G(1)=0$; (2) 2-cycle with $s="10"$ (only vertex 2 cursed), $L_1=2$, $L_2=0$ $\to$ first two vertices from 1 are $(1,2)$ so $G(1)=1$, $G(2)=0$; (3) self-loops with $s="101"$ (only vertex 2 cursed) $\to$ $G(2)=2$; (4) 4-cycle with $s="0011"$ (vertices 1,2 cursed), various $L_i$ $\to$ outputs 2,2,2,3; (5) $s="11"$ (all safe) $\to$ all $G(i)=0$. The Note derives these using the convention $s_i='0'$ = cursed, $s_i='1'$ = safe.
 **[atomic_02_02]**
-All-safe string: if every $s_i='1'$, then for every $i$ and any $L_i$, the result must satisfy $G(i)=0$. This confirms that the interpretation of “cursed” matches the character `'0'`.
+The second sample is one test case: $n=12$, 12-cycle, $s="010101010101"$ (odd-indexed vertices cursed). The Note gives the formula $G(i)=\lfloor L_i/12 \rfloor \cdot 6$ plus the cursed count in the first $(L_i \bmod 12)$ visited vertices from $i$, and illustrates for $i=1,3,4,7,12$ how the stated output line is obtained. Verifying these samples confirms the interpretation of the task.
 **[atomic_02_03]**
-All-cursed string: if every $s_i='0'$, then for every $i$, the first $L_i$ visited vertices are all cursed, so $G(i)=L_i$. This is a strong sanity check for off-by-one mistakes.
+Case $n=1$: necessarily $p_1=1$, so the walk never leaves vertex $1$. This scenario checks whether counting is correct for a cycle of length $1$, including very large $L_1$ values.
 **[atomic_02_04]**
-Zero-length logs: include tests where many $L_i=0$ mixed with nonzero values. The expected behavior is that $G(i)=0$ whenever $L_i=0$, regardless of $p$ and $s$.
+All-safe string: if every $s_i='1'$, then for every $i$ and any $L_i$, the result must satisfy $G(i)=0$. This confirms that the interpretation of “cursed” matches the character `'0'`.
 **[atomic_02_05]**
-Multiple disjoint cycles: permutations can break into several separate cycles. Tests with at least two cycles verify that outputs for vertices in different cycles do not accidentally interact.
+All-cursed string: if every $s_i='0'$, then for every $i$, the first $L_i$ visited vertices are all cursed, so $G(i)=L_i$. This is a strong sanity check for off-by-one mistakes.
 **[atomic_02_06]**
-Wrap-around counting: choose $L_i$ such that the prefix crosses the “end” of a cycle order (for example, $L_i$ slightly less than, equal to, and slightly greater than the cycle length). This ensures the definition of the walk is applied correctly across repeated looping.
+Zero-length logs: include tests where many $L_i=0$ mixed with nonzero values. The expected behavior is that $G(i)=0$ whenever $L_i=0$, regardless of $p$ and $s$.
 **[atomic_02_07]**
+Multiple disjoint cycles: permutations can break into several separate cycles. Tests with at least two cycles verify that outputs for vertices in different cycles do not accidentally interact.
+**[atomic_02_08]**
+Wrap-around counting: choose $L_i$ such that the prefix crosses the “end” of a cycle order (for example, $L_i$ slightly less than, equal to, and slightly greater than the cycle length). This ensures the definition of the walk is applied correctly across repeated looping.
+**[atomic_02_09]**
 Large $L_i$ near $10^{18}$: include at least one test where $L_i \gg n$. This checks that the computation conceptually handles many full repetitions of the cycle and does not rely on iterating $L_i$ steps.
 
 ---
@@ -77,7 +81,7 @@ The main limitation is duplicated cycle work. The next refinement must share cyc
 ---
 
 **[section_05]**
-Precompute cycles once and answer remainder counts with a Fenwick tree per cycle
+Precompute cycles once and explore a range-sum structure for remainder counts per cycle
 **[atomic_05_01]**
 A better approach is to decompose the permutation into disjoint directed cycles once per test case. By maintaining a visited array and following $p$ pointers, each vertex is assigned to exactly one cycle, and we can record its position within that cycle order.
 **[atomic_05_02]**
@@ -102,7 +106,7 @@ While $O(n \log n)$ is typically fast enough, this approach still uses a dynamic
 ---
 
 **[section_06]**
-Replace Fenwick queries with doubled prefix sums to achieve linear time
+Refine to prefix sums on doubled cycles and analyze complexity
 **[atomic_06_01]**
 Because the cycle arrays are static (no updates), a prefix sum array is sufficient. For each cycle, we use the same doubled representation and build:
 $$
@@ -135,7 +139,7 @@ This matches the tight requirement $\sum n \le 2 \cdot 10^5$.
 ---
 
 **[section_07]**
-Validate correctness conditions and implementation pitfalls for the final method
+Check correctness conditions and implementation pitfalls for the chosen approach
 **[atomic_07_01]**
 Off-by-one correctness hinges on interpreting “first $L_i$ visited vertices” with the start counted as the first. The segment formula uses a length-$r$ segment starting exactly at $\text{pos}(v)$, so when $r=1$ it includes only the start vertex, and when $r=0$ it includes nothing.
 **[atomic_07_02]**
